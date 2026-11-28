@@ -2,9 +2,9 @@
 
 #include "Economy.h"
 #include "EconomyErrors.h"
+#include <atomic>
 #include <map>
 #include <mutex>
-#include <atomic>
 
 class Bank
 {
@@ -26,8 +26,6 @@ public:
 
 	void SendMoney(AccountId srcAccountId, AccountId dstAccountId, Money amount)
 	{
-		std::lock_guard<std::mutex> lock(m_mutex);
-
 		if (amount < 0)
 		{
 			throw std::out_of_range("Can't send negative amount of money");
@@ -37,6 +35,8 @@ public:
 		{
 			throw BankOperationError("Source or destination Account ID doesn't exist");
 		}
+
+		std::lock_guard lock(m_mutex);
 
 		auto srcIt = m_accountBalances.find(srcAccountId);
 		auto dstIt = m_accountBalances.find(dstAccountId);
@@ -48,6 +48,8 @@ public:
 
 		srcIt->second -= amount;
 		dstIt->second += amount;
+
+		m_operationsCount++;
 	}
 
 	[[nodiscard]] Money GetCash() const
@@ -62,9 +64,9 @@ public:
 
 	[[nodiscard]] Money GetAccountBalance(AccountId accountId) const
 	{
-		std::lock_guard<std::mutex> lock(m_mutex);
+		std::lock_guard lock(m_mutex);
 
-		if (!m_accountBalances.count(accountId))
+		if (!m_accountBalances.contains(accountId))
 		{
 			throw BankOperationError("Account with id " + std::to_string(accountId) + " doesn't exist");
 		}
@@ -74,17 +76,17 @@ public:
 
 	Money WithdrawMoney(AccountId account, Money amount)
 	{
-		std::lock_guard<std::mutex> lock(m_mutex);
-
 		if (amount < 0)
 		{
 			throw std::out_of_range("Can't withdraw negative amount of money");
 		}
 
-		if (!m_accountBalances.count(account))
+		if (!m_accountBalances.contains(account))
 		{
 			throw BankOperationError("Account doesn't exist");
 		}
+
+		std::lock_guard lock(m_mutex);
 
 		auto balanceIt = m_accountBalances.find(account);
 		if (balanceIt->second < amount)
@@ -102,8 +104,6 @@ public:
 
 	void DepositMoney(AccountId account, Money amount)
 	{
-		std::lock_guard<std::mutex> lock(m_mutex);
-
 		if (amount < 0)
 		{
 			throw std::out_of_range("Can't deposit negative amount of money");
@@ -119,6 +119,8 @@ public:
 			throw BankOperationError("Account doesn't exist");
 		}
 
+		std::lock_guard lock(m_mutex);
+
 		auto balanceIt = m_accountBalances.find(account);
 
 		balanceIt->second += amount;
@@ -129,7 +131,7 @@ public:
 
 	[[nodiscard]] AccountId OpenAccount()
 	{
-		std::lock_guard<std::mutex> lock(m_mutex);
+		std::lock_guard lock(m_mutex);
 
 		if (m_lastAccountId == std::numeric_limits<AccountId>::max())
 		{
@@ -143,9 +145,9 @@ public:
 
 	[[nodiscard]] Money CloseAccount(AccountId accountId)
 	{
-		std::lock_guard<std::mutex> lock(m_mutex);
+		std::lock_guard lock(m_mutex);
 
-		if (!m_accountBalances.count(accountId))
+		if (!m_accountBalances.contains(accountId))
 		{
 			throw BankOperationError("Can't close unexisting account");
 		}
@@ -161,7 +163,7 @@ public:
 
 	Money BalancesSum() const
 	{
-		std::lock_guard<std::mutex> lock(m_mutex);
+		std::lock_guard lock(m_mutex);
 
 		Money total = 0;
 		for (auto& [accountId, money] : m_accountBalances)

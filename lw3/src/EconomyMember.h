@@ -1,8 +1,6 @@
 #pragma once
 
 #include "Economy.h"
-#include "Bank.h"
-
 #include <functional>
 #include <optional>
 #include <string>
@@ -23,7 +21,7 @@ public:
 	void SetAccountId(AccountId accountId);
 	void SetAction(Action action);
 
-	void DoAction(MembersMap& members, Bank& bank, int day);
+	void DoAction(MembersMap& members, Bank& bank, int day) const;
 
 private:
 	std::string m_name;

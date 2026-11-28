@@ -1,7 +1,7 @@
 #include "City.h"
 #include "EconomyErrors.h"
 #include "MembersData.h"
-#include "ReadDays.h"
+#include "ReadParams.h"
 #include <iostream>
 
 const int CASH_PER_PERSON = 100;
@@ -10,13 +10,16 @@ int main(int argc, char* argv[])
 {
 	try
 	{
-		int days = ReadDaysCount(std::cin, argc, argv);
-		bool isParallel = ReadIsParallel(std::cin);
+		auto [duration, isParallel] = ReadParams(std::cin, argc, argv);
 
-		City city(MEMBERS_DATA, MEMBERS_KEYS_WITHOUT_ACCOUNT, CASH_PER_PERSON, isParallel );
+		City city(MEMBERS_DATA, MEMBERS_KEYS_WITHOUT_ACCOUNT, CASH_PER_PERSON, isParallel);
 
-		city.StartSimulation(std::cout, days);
+		city.StartSimulation(std::cout, duration);
 		city.PrintSimulationResult(std::cout);
+	}
+	catch (const std::invalid_argument& e)
+	{
+		std::cout << e.what() << "\n";
 	}
 	catch (const ParseInputError& e)
 	{

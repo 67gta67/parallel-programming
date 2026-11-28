@@ -1,7 +1,6 @@
 #include "City.h"
 #include "EconomyErrors.h"
 #include "MembersData.h"
-#include "ReadDays.h"
 #include <gtest/gtest.h>
 #include <thread>
 
@@ -323,37 +322,7 @@ TEST(City, InitCity)
 	ASSERT_EQ(cashPerPerson * MEMBERS_DATA.size(), totalCash);
 }
 
-TEST(ReadDaysCount, ReadNegativeDaysCount)
-{
-	std::stringstream input("-142");
-
-	ASSERT_THROW(ReadDaysCount(input, 1, nullptr), ParseInputError);
-}
-
-TEST(ReadDaysCount, InvalidDaysCount)
-{
-	std::stringstream input("abc15");
-
-	ASSERT_THROW(ReadDaysCount(input, 1, nullptr), ParseInputError);
-}
-
-TEST(ReadDaysCount, InvalidNonDigitsDaysCount)
-{
-	std::stringstream input("15abc");
-
-	ASSERT_THROW(ReadDaysCount(input, 1, nullptr), ParseInputError);
-}
-
-TEST(ReadDaysCount, ValidDaysCount)
-{
-	std::stringstream input("15");
-
-	auto days = ReadDaysCount(input, 1, nullptr);
-
-	ASSERT_EQ(days, 15);
-}
-
-void DdosBank(Bank& bank, AccountId id)
+void DDosBank(Bank& bank, AccountId id)
 {
 	for (int i = 0; i < 100'000; i++)
 	{
@@ -362,7 +331,7 @@ void DdosBank(Bank& bank, AccountId id)
 	}
 }
 
-TEST(A, a)
+TEST(Bank, DDosBank)
 {
 	Bank bank(2'000'000);
 	auto id = bank.OpenAccount();
@@ -371,7 +340,7 @@ TEST(A, a)
 		std::vector<std::jthread> threads;
 		for (int i = 0; i < 8; i++)
 		{
-			threads.emplace_back(DdosBank, std::ref(bank), id);
+			threads.emplace_back(DDosBank, std::ref(bank), id);
 		}
 	}
 

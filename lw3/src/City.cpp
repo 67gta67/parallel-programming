@@ -1,22 +1,27 @@
 #include "City.h"
+
+#include "Bank.h"
 #include "EconomyErrors.h"
 #include "MembersData.h"
 #include <format>
 #include <iostream>
 #include <thread>
 
-City::City(const std::vector<MemberData>& MembersData, const std::set<MemberKey>& membersWithoutAccount, Money cashPerPerson, bool isParallel)
-	: m_members(CreateMembers(MembersData, cashPerPerson))
+City::City(const std::vector<MemberData>& membersData, const std::set<MemberKey>& membersWithoutAccount, Money cashPerPerson, bool isParallel)
+	: m_isParallel(isParallel)
+	, m_members(CreateMembers(membersData, cashPerPerson))
 	, m_bank(CountCash())
-	, m_isParallel(isParallel)
+	, m_currDay(0)
 {
 	m_startCapital = m_bank.GetCash();
 	OpenAccounts(membersWithoutAccount);
 }
 
-std::ostream& City::StartSimulation(std::ostream& output, int duration)
+std::ostream& City::StartSimulation(std::ostream& output, std::chrono::seconds duration)
 {
-	for (m_currDay = 0; m_currDay < duration; m_currDay++)
+	std::chrono::time_point startTime = std::chrono::steady_clock::now();
+
+	while (std::chrono::steady_clock::now() - startTime < std::chrono::nanoseconds(duration))
 	{
 		try
 		{
@@ -39,7 +44,7 @@ std::ostream& City::StartSimulation(std::ostream& output, int duration)
 	return output;
 }
 
-void City::DoAction(MemberKey key, EconomyMember& member, std::ostream& output)
+void City::DoAction(MemberKey key, const EconomyMember& member, std::ostream& output)
 {
 	output << std::format("\n{} before move:\n", member.GetName());
 	PrintMemberMoney(output, member);
@@ -83,6 +88,7 @@ std::ostream& City::PrintSimulationResult(std::ostream& output) const
 	output << std::format("Balances sum: {}\n", balancesSum);
 	output << std::format("Total money:: {}\n", bankCash + balancesSum);
 	output << std::format("Start capital: {}\n", m_startCapital);
+	output << std::format("Operations count: {}\n", m_bank.GetOperationsCount());
 
 	return output;
 }
@@ -91,9 +97,9 @@ MembersMap City::CreateMembers(const std::vector<MemberData>& membersData, Money
 {
 	MembersMap members;
 
-	for (auto data : membersData)
+	for (const auto& [key, name, action] : membersData)
 	{
-		members.insert({ data.key, EconomyMember(data.name, cashPerPerson, data.action) });
+		members.insert({ key, EconomyMember(name, cashPerPerson, action) });
 	}
 
 	return members;

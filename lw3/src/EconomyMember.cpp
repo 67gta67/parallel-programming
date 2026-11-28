@@ -1,19 +1,19 @@
 #include "EconomyMember.h"
+#include "Bank.h"
 #include "EconomyErrors.h"
-
 #include <iostream>
 #include <stdexcept>
+#include <utility>
 
 EconomyMember::EconomyMember(std::string name, Money cash, Action action)
+	: m_name(std::move(name))
+	, m_cash(cash)
+	, m_action(std::move(action))
 {
 	if (cash < 0)
 	{
 		throw std::out_of_range("Can't create economy member with negative amount of cash");
 	}
-
-	m_name = name;
-	m_cash = cash;
-	m_action = action;
 }
 
 std::string EconomyMember::GetName() const
@@ -81,10 +81,10 @@ void EconomyMember::SetAccountId(AccountId accountId)
 
 void EconomyMember::SetAction(Action action)
 {
-	m_action = action;
+	m_action = std::move(action);
 }
 
-void EconomyMember::DoAction(MembersMap& members, Bank& bank, int day)
+void EconomyMember::DoAction(MembersMap& members, Bank& bank, int day) const
 {
 	m_action(members, bank, day);
 }
